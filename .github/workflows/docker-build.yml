@@ -55,7 +55,6 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
-          target: runtime
           platforms: linux/amd64
           push: ${{ github.event_name != 'pull_request' }}
           build-args: |
