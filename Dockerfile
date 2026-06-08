@@ -45,7 +45,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-${ROS_DISTRO}-image-transport \
       ros-${ROS_DISTRO}-image-transport-plugins \
       ros-${ROS_DISTRO}-librealsense2 \
-      ros-${ROS_DISTRO}-librealsense2-utils \
       ros-${ROS_DISTRO}-realsense2-camera \
       ros-${ROS_DISTRO}-realsense2-camera-msgs \
       ros-${ROS_DISTRO}-realsense2-description \
