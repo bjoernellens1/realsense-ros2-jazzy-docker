@@ -1,0 +1,94 @@
+name: realsense-ros2-jazzy
+
+x-realsense-common: &realsense-common
+  image: ${REALSENSE_IMAGE:-ghcr.io/bjoernellens1/realsense-ros2-jazzy:latest}
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: runtime
+    args:
+      ROS_DISTRO: ${ROS_DISTRO:-jazzy}
+      BASE_IMAGE: ${BASE_IMAGE:-ros:jazzy-ros-base}
+      REALSENSE_SRC: ${REALSENSE_SRC:-}
+  network_mode: host
+  ipc: host
+  privileged: true
+  devices:
+    - /dev/bus/usb:/dev/bus/usb
+  volumes:
+    - /dev:/dev
+    - ./bags:/bags
+  environment:
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+    RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}
+    FASTDDS_BUILTIN_TRANSPORTS: ${FASTDDS_BUILTIN_TRANSPORTS:-LARGE_DATA}
+    RCUTILS_COLORIZED_OUTPUT: "1"
+
+services:
+  rs-launch:
+    <<: *realsense-common
+    command: ["ros2", "launch", "realsense2_camera", "rs_launch.py"]
+
+  rs-pointcloud:
+    <<: *realsense-common
+    command:
+      - ros2
+      - launch
+      - realsense2_camera
+      - rs_launch.py
+      - depth_module.depth_profile:=640x480x30
+      - rgb_camera.color_profile:=640x480x30
+      - pointcloud.enable:=true
+      - align_depth.enable:=true
+
+  list-devices:
+    <<: *realsense-common
+    profiles: ["tools"]
+    command: ["rs-enumerate-devices", "-s"]
+
+  info:
+    <<: *realsense-common
+    profiles: ["tools"]
+    command: ["rs-enumerate-devices"]
+
+  topics:
+    <<: *realsense-common
+    profiles: ["tools"]
+    command: ["bash", "-lc", "ros2 topic list -t"]
+
+  bag-record-rgbd:
+    <<: *realsense-common
+    profiles: ["record"]
+    command:
+      - bash
+      - -lc
+      - |
+        mkdir -p /bags
+        exec ros2 bag record \
+          /camera/camera/color/image_raw \
+          /camera/camera/color/camera_info \
+          /camera/camera/depth/image_rect_raw \
+          /camera/camera/depth/camera_info \
+          /camera/camera/depth/color/points \
+          -o /bags/realsense_$$(date +%Y%m%d_%H%M%S)
+
+  shell:
+    <<: *realsense-common
+    profiles: ["dev"]
+    command: ["bash"]
+    stdin_open: true
+    tty: true
+
+  rviz:
+    <<: *realsense-common
+    profiles: ["gui"]
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      DISPLAY: ${DISPLAY:-:0}
+      QT_X11_NO_MITSHM: "1"
+      XAUTHORITY: /tmp/.docker.xauth
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /dev/dri:/dev/dri
+      - ${XAUTHORITY:-/tmp/.docker.xauth}:/tmp/.docker.xauth:ro
+    command: ["rviz2"]
