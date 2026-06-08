@@ -3,40 +3,7 @@
 ARG ROS_DISTRO=jazzy
 ARG BASE_IMAGE=ros:${ROS_DISTRO}-ros-base
 
-FROM ${BASE_IMAGE} AS builder
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-
-ARG ROS_DISTRO
-ENV DEBIAN_FRONTEND=noninteractive \
-    ROS_DISTRO=${ROS_DISTRO} \
-    ROS_WS=/opt/realsense_ws
-
-# Build-only dependencies. Optional REALSENSE_SRC build path compiles the
-# upstream wrapper from source (rarely needed on Jazzy; apt packages exist).
-ARG REALSENSE_SRC=
-RUN if [ -n "${REALSENSE_SRC}" ]; then \
-      apt-get update && apt-get install -y --no-install-recommends \
-        build-essential \
-        ca-certificates \
-        cmake \
-        git \
-        libssl-dev \
-        nlohmann-json3-dev \
-        python3-colcon-common-extensions \
-        python3-rosdep \
-        python3-vcstool \
-        ros-${ROS_DISTRO}-ament-cmake \
-        ros-${ROS_DISTRO}-librealsense2-dev \
-        ros-${ROS_DISTRO}-librealsense2-utils \
-      && rm -rf /var/lib/apt/lists/* \
-      && mkdir -p ${ROS_WS}/src \
-      && git clone --depth 1 --branch "${REALSENSE_SRC}" https://github.com/realsenseai/realsense-ros.git ${ROS_WS}/src/realsense-ros \
-      && cd ${ROS_WS} \
-      && source /opt/ros/${ROS_DISTRO}/setup.bash \
-      && colcon build --merge-install --event-handlers console_direct+ --cmake-args -DCMAKE_BUILD_TYPE=Release; \
-    fi
-
-FROM ${BASE_IMAGE} AS runtime
+FROM ${BASE_IMAGE}
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG ROS_DISTRO
@@ -52,7 +19,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1
 
 # Runtime dependencies for realsense2_camera, the SDK, USB access, udev,
-# and the optional GUI/RViz path.
+# and the optional GUI/RViz path. The upstream wrapper is shipped as an
+# apt package on Jazzy and does not need a source build.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       bash-completion \
       ca-certificates \
@@ -85,10 +53,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-${ROS_DISTRO}-xacro \
       udev \
     && rm -rf /var/lib/apt/lists/*
-
-# If a source build was performed in the builder stage, copy it in.
-ARG ROS_WS=/opt/realsense_ws
-COPY --from=builder ${ROS_WS}/install ${ROS_WS}/install
 
 COPY docker/entrypoint.sh /ros_entrypoint.sh
 COPY scripts/*.sh /usr/local/bin/

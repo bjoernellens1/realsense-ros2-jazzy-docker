@@ -5,11 +5,9 @@ x-realsense-common: &realsense-common
   build:
     context: .
     dockerfile: Dockerfile
-    target: runtime
     args:
       ROS_DISTRO: ${ROS_DISTRO:-jazzy}
       BASE_IMAGE: ${BASE_IMAGE:-ros:jazzy-ros-base}
-      REALSENSE_SRC: ${REALSENSE_SRC:-}
   network_mode: host
   ipc: host
   privileged: true

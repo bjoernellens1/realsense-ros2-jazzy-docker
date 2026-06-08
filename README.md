@@ -4,9 +4,8 @@ Containerized `realsense2_camera` ROS 2 Jazzy setup, structured as a sibling of
 [`orbbec-ros2-jazzy-docker`](https://github.com/bjoernellens1/orbbec-ros2-jazzy-docker).
 
 The runtime image installs the upstream ROS 2 Jazzy base image plus the
-official apt packages for `librealsense2` and `realsense2_camera`. An optional
-`REALSENSE_SRC` build arg compiles the wrapper from source if you need a
-wrapper version newer than what Jazzy's apt index carries.
+official apt packages for `librealsense2` and `realsense2_camera`. No source
+build is required.
 
 ## What this repo gives you
 
@@ -38,8 +37,7 @@ ros-jazzy-realsense2-description
 ```
 
 Upstream source: <https://github.com/realsenseai/realsense-ros> (branch
-`ros2-master`). Set `REALSENSE_SRC=ros2-master` (or any tag/branch) at build
-time to compile the wrapper from source instead of using the apt package.
+`ros2-master`).
 
 ## Quick start
 
@@ -221,8 +219,6 @@ ros2 service call /camera/camera/device_info realsense2_camera_msgs/srv/DeviceIn
 
 - If the camera is visible only with `sudo`, the host udev rules are missing
   or the camera needs to be replugged.
-- If the apt `realsense2_camera` lags behind upstream and you need the latest
-  wrapper, set `REALSENSE_SRC=ros2-master` (or a tag) and rebuild.
 - If another ROS graph cannot see topics, check `ROS_DOMAIN_ID`, firewall
   rules, and DDS configuration.
 - For production robots, consider replacing `privileged: true` with narrower

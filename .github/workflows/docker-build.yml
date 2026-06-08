@@ -6,12 +6,7 @@ on:
     tags: ['v*']
   pull_request:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      realsense_src:
-        description: 'realsense-ros ref to build from source (empty = use apt)'
-        required: false
-        default: ''
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -25,7 +20,6 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository_owner }}/realsense-ros2-jazzy
   ROS_DISTRO: jazzy
-  REALSENSE_SRC: ${{ github.event.inputs.realsense_src || '' }}
 
 jobs:
   build:
@@ -66,7 +60,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           build-args: |
             ROS_DISTRO=${{ env.ROS_DISTRO }}
-            REALSENSE_SRC=${{ env.REALSENSE_SRC }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
